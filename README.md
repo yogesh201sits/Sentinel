@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/sentinel-logo.jpg" alt="Sentinel Logo" width="160" />
+</p>
+
 # Sentinel — Runtime Data Leakage Prevention for AI Agents
 
 > **Detect it. Control it. Keep private data private.**
