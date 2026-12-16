@@ -1,0 +1,26 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true,
+    "declaration": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "baseUrl": ".",
+    "paths": {
+      "@sentinel/core": ["packages/core/src/index.ts"],
+      "@sentinel/detector": ["packages/detector/src/index.ts"],
+      "@sentinel/flow-tracker": ["packages/flow-tracker/src/index.ts"],
+      "@sentinel/policy-engine": ["packages/policy-engine/src/index.ts"],
+      "@sentinel/audit": ["packages/audit/src/index.ts"],
+      "@sentinel/enforcement": ["packages/enforcement/src/index.ts"],
+      "@sentinel/sdk": ["packages/sdk/src/index.ts"]
+    }
+  },
+  "include": ["packages/**/*.ts", "examples/**/*.ts", "tests/**/*.ts"]
+}

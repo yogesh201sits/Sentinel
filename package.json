@@ -1,0 +1,20 @@
+{
+  "name": "sentinel",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Sentinel (FlowFence) — Runtime Data Leakage Prevention & Information-Flow Security for AI Agents",
+  "workspaces": [
+    "packages/*",
+    "examples/*"
+  ],
+  "scripts": {
+    "test": "bun test",
+    "demo": "bun run examples/email-agent/src/demo.ts",
+    "eval": "bun run tests/evaluation/run-eval.ts",
+    "typecheck": "bunx tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "typescript": "^5.7.0"
+  }
+}
