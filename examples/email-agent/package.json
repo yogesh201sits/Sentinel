@@ -1,0 +1,10 @@
+{
+  "name": "@sentinel/email-agent-example",
+  "version": "0.1.0",
+  "private": true,
+  "dependencies": {
+    "@sentinel/core": "workspace:*",
+    "@sentinel/enforcement": "workspace:*",
+    "@sentinel/sdk": "workspace:*"
+  }
+}

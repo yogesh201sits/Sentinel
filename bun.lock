@@ -9,13 +9,86 @@
         "typescript": "^5.7.0",
       },
     },
+    "examples/email-agent": {
+      "name": "@sentinel/email-agent-example",
+      "version": "0.1.0",
+      "dependencies": {
+        "@sentinel/core": "workspace:*",
+        "@sentinel/enforcement": "workspace:*",
+        "@sentinel/sdk": "workspace:*",
+      },
+    },
+    "packages/audit": {
+      "name": "@sentinel/audit",
+      "version": "0.1.0",
+      "dependencies": {
+        "@sentinel/core": "workspace:*",
+      },
+    },
     "packages/core": {
       "name": "@sentinel/core",
       "version": "0.1.0",
     },
+    "packages/detector": {
+      "name": "@sentinel/detector",
+      "version": "0.1.0",
+      "dependencies": {
+        "@sentinel/core": "workspace:*",
+      },
+    },
+    "packages/enforcement": {
+      "name": "@sentinel/enforcement",
+      "version": "0.1.0",
+      "dependencies": {
+        "@sentinel/audit": "workspace:*",
+        "@sentinel/core": "workspace:*",
+        "@sentinel/detector": "workspace:*",
+        "@sentinel/flow-tracker": "workspace:*",
+        "@sentinel/policy-engine": "workspace:*",
+      },
+    },
+    "packages/flow-tracker": {
+      "name": "@sentinel/flow-tracker",
+      "version": "0.1.0",
+      "dependencies": {
+        "@sentinel/core": "workspace:*",
+        "@sentinel/detector": "workspace:*",
+      },
+    },
+    "packages/policy-engine": {
+      "name": "@sentinel/policy-engine",
+      "version": "0.1.0",
+      "dependencies": {
+        "@sentinel/core": "workspace:*",
+        "@sentinel/detector": "workspace:*",
+      },
+    },
+    "packages/sdk": {
+      "name": "@sentinel/sdk",
+      "version": "0.1.0",
+      "dependencies": {
+        "@sentinel/core": "workspace:*",
+        "@sentinel/enforcement": "workspace:*",
+        "@sentinel/flow-tracker": "workspace:*",
+      },
+    },
   },
   "packages": {
+    "@sentinel/audit": ["@sentinel/audit@workspace:packages/audit"],
+
     "@sentinel/core": ["@sentinel/core@workspace:packages/core"],
+
+    "@sentinel/detector": ["@sentinel/detector@workspace:packages/detector"],
+
+    "@sentinel/email-agent-example": ["@sentinel/email-agent-example@workspace:examples/email-agent"],
+
+    "@sentinel/enforcement": ["@sentinel/enforcement@workspace:packages/enforcement"],
+
+    "@sentinel/flow-tracker": ["@sentinel/flow-tracker@workspace:packages/flow-tracker"],
+
+    "@sentinel/policy-engine": ["@sentinel/policy-engine@workspace:packages/policy-engine"],
+
+    "@sentinel/sdk": ["@sentinel/sdk@workspace:packages/sdk"],
 
     "@types/bun": ["@types/bun@1.4.5", "", { "dependencies": { "bun-types": "1.4.5" } }, "sha512-DpgwNI9z0L1S0gtb45QLCWgwCUcMLnsHYMJHQvpNj7erGiCGBvpggltAIeARrtobNMKMuy0UP7i56tKKgwFs/Q=="],
 
