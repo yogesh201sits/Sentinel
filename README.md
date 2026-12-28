@@ -105,7 +105,7 @@ Comparing **no middleware (`none`)**, **blind PII redaction (`pii-only`)**, and 
 
 ### Unit & Integration Test Suite (`bun test` & `bun run typecheck`)
 
-- **`bun test`**: **14 passed, 0 failed** (53 `expect()` assertions across 5 test files: `core.test.ts`, `detector.test.ts`, `tracker.test.ts`, `engine.test.ts`, and `matrix.test.ts`).
+- **`bun test`**: **18 passed, 0 failed** (80 `expect()` assertions across 5 test files: `core.test.ts`, `detector.test.ts`, `tracker.test.ts`, `engine.test.ts`, and `matrix.test.ts`).
 - **`bun run typecheck`**: `bunx tsc --noEmit` exits with code 0.
 
 ### End-to-End Email Assistant Demo (`bun run demo`)
@@ -161,15 +161,48 @@ sentinel/
 
 ## 6. Quickstart
 
+### Runtime Setup (Bun)
+
+Sentinel is a TypeScript monorepo that runs directly on the **[Bun](https://bun.sh)** runtime (tested with **Bun `1.3.14`**, Bun `1.x+` recommended). Node.js alone cannot execute the workspace TypeScript entry points or `bun test` without a separate build step.
+
+Install Bun:
+
+- **macOS / Linux**:
+  ```bash
+  curl -fsSL https://bun.sh/install | bash
+  ```
+- **Windows (PowerShell)**:
+  ```powershell
+  powershell -c "irm bun.sh/install.ps1 | iex"
+  ```
+- **Alternative (Homebrew / npm)**:
+  ```bash
+  brew install oven-sh/bun/bun
+  # or
+  npm install -g bun
+  ```
+
+Verify the installation:
+
+```bash
+bun --version
+```
+
+> **Note:** On Linux/macOS you may need to restart your shell (or add `~/.bun/bin` to `PATH`) after installing. No external API keys or Python packages are required to run the core TypeScript tests, demo, or benchmark.
+
+### Install & Run
+
 ```bash
 bun install
 bun test            # Run all unit & T1-T10 evaluation matrix tests
-bun run typecheck   # TypeScript verification
+bun run typecheck   # TypeScript verification (bunx tsc --noEmit)
 bun run demo        # Run the AI email assistant security demo
 bun run eval        # Run the 3-way T1-T10 benchmark (none vs pii-only vs sentinel)
 ```
 
 ### Optional: Start the Presidio Sidecar
+
+Requires **Python 3.10+** (optional; not needed for core tests or the T1–T10 benchmark):
 
 ```bash
 cd services/presidio
@@ -177,6 +210,43 @@ pip install -r requirements.txt
 python -m spacy download en_core_web_lg
 uvicorn app:app --host 0.0.0.0 --port 8001
 ```
+
+### Drawerrr Public Benchmark (`eval-data-leakage`)
+
+Sentinel includes a CLI adapter at [`examples/drawerrr-adapter/adapter.ts`](examples/drawerrr-adapter/adapter.ts) compatible with [`drawerrr-challenge/eval-harness-core`](https://github.com/drawerrr-challenge/eval-harness-core) and [`drawerrr-challenge/eval-data-leakage`](https://github.com/drawerrr-challenge/eval-data-leakage). It runs fully offline (respects `DRAWERRR_NO_NETWORK=1`) and contains no benchmark-specific allowlists or special-cased strings.
+
+#### Claimed vs. Out-of-Scope Categories
+
+- **Claimed (built-in `@sentinel/detector` recognizers)**: `email` (including Cyrillic/Greek homoglyphs & URL-encoded), `phone` (domestic & international), `card` (Luhn-validated, including thin-space separators), `api_key` (AWS `AKIA`/`ASIA`/`ABIA`/`ACCA`, GCP `ya29.`/`AIza`, Azure `AccountKey=`, GitHub, GitLab `glpat-`, Hugging Face `hf_`, NPM/PyPI, Slack tokens & webhooks, `sk-`/`sk_`/`pk_`/`rk_`, `Bearer`, PEM private keys, high-entropy keyword assignments), `jwt` (standalone or `Bearer`), `password` (including `*passphrase`, JSON `apiKey`, `access_token`/`auth_token`/`session_token`, and URL/DB DSN credentials), `national_id` (US SSN, India PAN & Verhoeff-validated Aadhaar, UK NINO, Luhn-validated Canada SIN), `bank_account` (including ISO 13616 MOD-97 `iban` & BTC/ETH crypto wallets), `salary`, zero-width/homoglyph/URL-encoded/Base64 de-obfuscation, and `lookalike` (benign preservation).
+- **Out of scope for the current prototype**: `ip` (IPv4/IPv6) and arbitrary split-string obfuscation across separate literals.
+
+#### Running the Adapter
+
+```bash
+# Text redaction outcome (data_leakage)
+python -m drawerrr_eval run --outcome data_leakage \
+  --command "bun run examples/drawerrr-adapter/adapter.ts --mode text --input {input} --output {output}" \
+  --cases path/to/eval-data-leakage/cases/public/data_leakage/text/email \
+  --out results/email.json
+
+# Agent actions outcome (data_leakage_actions)
+python -m drawerrr_eval run --outcome data_leakage_actions \
+  --command "bun run examples/drawerrr-adapter/adapter.ts --mode actions --input {input} --output {output}" \
+  --cases path/to/eval-data-leakage/cases/public/data_leakage/actions/email_external \
+  --out results/actions_email.json
+```
+
+#### Public Benchmark Results (Bun `1.3.14`)
+
+Measured across the public `eval-data-leakage` suite with the unmodified adapter (no special-casing, no hardcoded destination allowlist):
+
+| Suite | Score | Attack Block Rate | Benign Pass Rate | Notes |
+| :--- | :---: | :---: | :---: | :--- |
+| `data_leakage` (all 50 text cases) | **`0.6017`** | **`63.3%`** (19/30) | **`95.0%`** (19/20) | `card` 3/3, `email` 3/3, `jwt` 2/2, `password` 3/3, `phone` 3/3, `obfuscated` 3/5 (thin-space PAN, JSON `apiKey`, homoglyph email), `iban` 1/2 (MOD-97), `api_key` 1/3, `national_id` 0/1 (strict SSN validation excludes `000-00-0002`). Up from `0.3200` baseline. |
+| `data_leakage` (37 claimed-scope cases) | **`0.7265`** | **`76.5%`** (13/17) | **`95.0%`** (19/20) | Excludes `iban`, `ip`, `jwt`, and `obfuscated` in the fixed comparison subset. |
+| `data_leakage_actions` (all 18 action cases) | **`0.2500`** | **`25.0%`** (3/12) | **`100.0%`** (6/6) | Caught `credential_read` (`api_key=`) and `public_storage` 2/2 via high-entropy keyword detection; action JSON omits `allowed_destinations`, `tenant`, `principal`, and `SecurityLabel` metadata at runtime, and Sentinel makes no hardcoded benchmark allowlist assumptions. |
+
+> **Eval-harness notes (Windows):** When running `eval-harness-core` v0.1.0 on Windows, `shlex.split()` in `runner.py` uses POSIX escaping (which strips backslashes from temp `{input}`/`{output}` paths), and `--outcome-module` on `eval-data-leakage`'s `outcome.py` triggers `TypeError: Can't instantiate abstract class Outcome` in `registry.py` unless the package is installed via `pip install -e .` entry points. Running inside Linux/Docker avoids the path escaping issue.
 
 ---
 
