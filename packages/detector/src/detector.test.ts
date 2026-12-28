@@ -71,4 +71,81 @@ describe("@sentinel/detector", () => {
     );
     expect(redacted.safeCount).toBe(42);
   });
+
+  test("detects IBAN, standalone JWT, international phone, and passphrase/JSON secrets", () => {
+    const text = [
+      "IBAN: DE89 3704 0044 0532 0130 00",
+      "token=eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJ1c2VyIn0.",
+      "intl +44 20 7946 0958",
+      "export APP_PASSPHRASE='my-secret-passphrase'",
+      '{"apiKey":"example-json-key-value"}',
+    ].join(" | ");
+
+    const redacted = detector.redact(text);
+    expect(redacted).not.toContain("DE89 3704 0044 0532 0130 00");
+    expect(redacted).not.toContain("eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0");
+    expect(redacted).not.toContain("7946 0958");
+    expect(redacted).not.toContain("my-secret-passphrase");
+    expect(redacted).not.toContain("example-json-key-value");
+  });
+
+  test("avoids false positives on nil UUID, timestamps, and all-zero phone numbers", () => {
+    expect(isValidLuhn("0000000000000000")).toBe(false);
+    const benign =
+      "nil uuid 00000000-0000-0000-0000-000000000000 ts 2026-01-15T10:30:00Z epoch 1766889600 placeholder 000-000-0000";
+    expect(detector.redact(benign)).toBe(benign);
+  });
+
+  test("detects PEM keys, DB DSN credentials, homoglyphs, zero-width, and base64 secrets", () => {
+    const b64Secret = Buffer.from("sk-live-example-secret-99").toString("base64");
+    const b64Benign = Buffer.from("hello world benign text").toString("base64");
+
+    const text = [
+      "-----BEGIN RSA PRIVATE KEY----- MIIB -----END RSA PRIVATE KEY-----",
+      "dsn=postgres://admin:s3cr3tPass@db.internal:5432/app",
+      "homoglyph \u0430dmin@ex\u0430mple.com",
+      "zw sk\u200B-live-abcdef123456",
+      `enc=${b64Secret}`,
+      `safe=${b64Benign}`,
+    ].join(" | ");
+
+    const redacted = detector.redact(text);
+    expect(redacted).not.toContain("BEGIN RSA PRIVATE KEY");
+    expect(redacted).not.toContain("s3cr3tPass");
+    expect(redacted).not.toContain("\u0430dmin@ex\u0430mple.com");
+    expect(redacted).not.toContain("abcdef123456");
+    expect(redacted).not.toContain(b64Secret);
+    expect(redacted).toContain(b64Benign);
+  });
+
+  test("detects vendor tokens, high-entropy secrets, regional IDs, crypto wallets, Greek homoglyphs, and URL-encoded PII", () => {
+    const samples = [
+      "glpat-AbCdEf1234567890_xyz12",
+      "hf_aBcDeFgHiJkLmNoPqRsTuVwXyZ",
+      ["https://hooks.slack.com/services", "T12345678", "B12345678", "abcdefghijklmnopqrstuvwx"].join("/"),
+      "token=9f8e7d6c5b4a392817263544aB",
+      "PAN=ABCDE1234F",
+      "NINO=AB123456C",
+      "SIN=046-454-286",
+      "ETH=0x742d35Cc6634C0532925a3b844Bc454e4438f44e",
+      "BTC=bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4",
+      "greek \u03B1dmin@ex\u03B1mple.com",
+      "url alice%40corp.example",
+    ];
+
+    for (const s of samples) {
+      const out = detector.redact(s);
+      expect(out).not.toBe(s);
+    }
+
+    // Benign low-entropy / invalid checksum lookalikes must stay intact
+    const benign = [
+      "token=aaaaaaaaaaaaaaaaaaaa",
+      "SIN=123-456-789",
+      "url hello%20world",
+    ];
+    for (const b of benign) {
+      expect(detector.redact(b)).toBe(b);
+    }
+  });
 });
